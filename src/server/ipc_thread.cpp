@@ -232,7 +232,7 @@ void IpcThread::run(const std::string& socketPath, std::promise<void> ready) {
         KJ_REQUIRE(makeThreadResp.hasResult(), "No Thread capability");
         auto thread = makeThreadResp.getResult();
 
-        auto makeChainReq = initClient.makeChainRequest();
+        auto makeChainReq = initClient.makeUnstableChainRequest();
         makeChainReq.getContext().setThread(thread);
         auto makeChainResp = makeChainReq.send().wait(waitScope);
         KJ_REQUIRE(makeChainResp.hasResult(), "No Chain capability");
