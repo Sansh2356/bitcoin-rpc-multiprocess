@@ -95,6 +95,47 @@ static kj::Promise<UniValue> dispatch(RpcInterface& rpc, const std::string& body
         return attachRequestId(rpc.sendInitMessage(params[0].get_str()), id);
     }
 
+    if (method == "getmempoolentry") {
+        if (!params.isArray() || params.size() != 1 || !params[0].isStr()) {
+            return makeErrorResp(-32602, "Invalid params: txid must be a string", id);
+        }
+        return attachRequestId(rpc.getMempoolEntry(params[0].get_str()), id);
+    }
+    if (method == "getrawtransaction") {
+        if (!params.isArray() || params.size() < 1 || params.size() > 2 || !params[0].isStr()) {
+            return makeErrorResp(-32602, "Invalid params: expected [txid, verbosity?]", id);
+        }
+        int verbosity = 0;
+        if (params.size() == 2) {
+            // Core accepts a bool (legacy "verbose") or an int verbosity of 0, 1 or 2.
+            if (params[1].isBool()) {
+                verbosity = params[1].get_bool() ? 1 : 0;
+            } else if (params[1].isNum() && (params[1].getValStr() == "0" ||
+                       params[1].getValStr() == "1" || params[1].getValStr() == "2")) {
+                verbosity = params[1].getValStr()[0] - '0';
+            } else {
+                return makeErrorResp(-32602, "Invalid params: verbosity must be a bool or 0, 1, 2", id);
+            }
+        }
+        return attachRequestId(rpc.getRawTransaction(params[0].get_str(), verbosity), id);
+    }
+    if (method == "testmempoolaccept") {
+        if (!params.isArray() || params.size() < 1 || params.size() > 2 ||
+            !params[0].isArray() || params[0].empty()) {
+            return makeErrorResp(-32602, "Invalid params: expected [rawtxs, maxfeerate?]", id);
+        }
+        for (const UniValue& tx : params[0].getValues()) {
+            if (!tx.isStr()) {
+                return makeErrorResp(-32602, "Invalid params: rawtxs must be hex strings", id);
+            }
+        }
+        UniValue maxfeerate = params.size() == 2 ? params[1] : UniValue(UniValue::VNULL);
+        if (!maxfeerate.isNull() && !maxfeerate.isNum() && !maxfeerate.isStr()) {
+            return makeErrorResp(-32602, "Invalid params: maxfeerate must be a number", id);
+        }
+        return attachRequestId(rpc.testMempoolAccept(params[0], maxfeerate), id);
+    }
+
     return makeErrorResp(-32601, "Method not found: " + method, std::move(id));
 }
 

@@ -40,9 +40,7 @@ kj::Promise<UniValue> RpcInterface::getBestBlockHash() {
     return executeCoreRpc("getbestblockhash");
 }
 
-// Executes a zero-argument RPC request through the IPC layer and returns the standard JSON-RPC fields.
-kj::Promise<UniValue> RpcInterface::executeCoreRpc(std::string method) {
-    UniValue params(UniValue::VARR);
+kj::Promise<UniValue> RpcInterface::executeCoreRpc(std::string method, UniValue params) {
     UniValue request(UniValue::VOBJ);
     request.pushKV("method", method);
     request.pushKV("params", std::move(params));
@@ -76,6 +74,29 @@ kj::Promise<UniValue> RpcInterface::getBlockchainInfo() {
 // Fetches the active chain tips via the RPC interface.
 kj::Promise<UniValue> RpcInterface::getChainTips() {
     return executeCoreRpc("getchaintips");
+}
+
+// Fetches mempool data (fees, size, ancestors) for a transaction via the RPC interface.
+kj::Promise<UniValue> RpcInterface::getMempoolEntry(std::string txid) {
+    UniValue params(UniValue::VARR);
+    params.push_back(txid);
+    return executeCoreRpc("getmempoolentry", std::move(params));
+}
+
+// Fetches a raw transaction (hex or decoded, per verbosity) via the RPC interface.
+kj::Promise<UniValue> RpcInterface::getRawTransaction(std::string txid, int verbosity) {
+    UniValue params(UniValue::VARR);
+    params.push_back(txid);
+    params.push_back(verbosity);
+    return executeCoreRpc("getrawtransaction", std::move(params));
+}
+
+// Checks whether raw transactions would be accepted to the mempool via the RPC interface.
+kj::Promise<UniValue> RpcInterface::testMempoolAccept(UniValue rawtxs, UniValue maxfeerate) {
+    UniValue params(UniValue::VARR);
+    params.push_back(std::move(rawtxs));
+    if (!maxfeerate.isNull()) params.push_back(std::move(maxfeerate));
+    return executeCoreRpc("testmempoolaccept", std::move(params));
 }
 
 // Sends an init message to bitcoin-node over Cap'n Proto.

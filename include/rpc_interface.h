@@ -24,10 +24,14 @@ public:
     kj::Promise<UniValue> getBestBlockHash();
     kj::Promise<UniValue> getBlockchainInfo();
     kj::Promise<UniValue> getChainTips();
+    kj::Promise<UniValue> getMempoolEntry(std::string txid);
+    kj::Promise<UniValue> getRawTransaction(std::string txid, int verbosity);
+    kj::Promise<UniValue> testMempoolAccept(UniValue rawtxs, UniValue maxfeerate);
     kj::Promise<UniValue> sendInitMessage(std::string message);
 
 private:
-    kj::Promise<UniValue> executeCoreRpc(std::string method);
+    kj::Promise<UniValue> executeCoreRpc(std::string method,
+                                         UniValue params = UniValue(UniValue::VARR));
 
     ::mp::ThreadMap::Client threadMap;
     ::mp::Thread::Client thread;
